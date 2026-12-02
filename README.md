@@ -160,8 +160,7 @@ slicers on purpose: a slicer would filter some charts and not others, which woul
 
 1. Clone this repo and open it in VS Code.
 2. Download the dataset from Kaggle (see "Data Source") into `data/raw/`.
-3. Install the Python libraries listed under Tools & Technologies
-   (a `requirements.txt` will be added in Phase 6).
+3. Install the Python libraries: `pip install -r requirements.txt`.
 4. Create the database in MySQL:
 ```sql
    CREATE DATABASE IF NOT EXISTS olist
