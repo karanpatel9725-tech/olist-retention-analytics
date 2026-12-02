@@ -33,9 +33,9 @@ data/raw, data/processed, sql, scripts, notebooks, dashboard, reports, images
 Root files: README.md, PROJECT_CONTEXT.md, .env (git-ignored), .env.example, .gitignore, LICENSE
 - sql/ holds SQL files only (numbered). scripts/ holds runnable Python files.
 - Files so far: sql/01_create_tables.sql, 02_orphan_checks.sql, 03_add_foreign_keys.sql, 04_data_profiling.sql (13 queries), 05_business_questions.sql (19 queries); scripts/test_connection.py, load_data.py, export_for_excel.py; notebooks/01_cleaning_eda.ipynb, notebooks/02_retention_rfm.ipynb (analysis finished, closing summary written); images/er_diagram.png; reports/olist_excel_summary.xlsx
-- sql/06_window_functions.sql (3 queries) and notebooks/03_modeling.ipynb now exist. Planned, not yet created: the Power BI file in dashboard/ and scripts/export_for_powerbi.py.
+- sql/06_window_functions.sql (3 queries), notebooks/03_modeling.ipynb, dashboard/olist_dashboard.pbix (16.8 MB, committed) and images/dashboard_page1.png, dashboard_page2.png exist. The Power BI CSVs are exported by the last cells of notebooks 02 and 03 (no separate script).
 - data/processed/ (CSVs git-ignored): the four Excel CSVs and orders_enriched.csv (99,441 rows x 18 columns, recreated by notebook 01).
-- Personal interview-prep notes live in a Word file OUTSIDE the repo (olist_project_notes.docx), updated 17 Nov 2026 (rows for 26 Oct, 16 Nov and 17 Nov).
+- Personal interview-prep notes live in a Word file OUTSIDE the repo (olist_project_notes.docx), updated 2 Dec 2026 (rows for 26 Oct, 16 Nov, 17 Nov and 2 Dec).
 
 ## Conventions
 - snake_case names; SQL files numbered (01_, 02_, ...); notebooks numbered (01_, 02_, ...)
@@ -63,14 +63,14 @@ Root files: README.md, PROJECT_CONTEXT.md, .env (git-ignored), .env.example, .gi
 - Phase 2: Python cleaning and EDA - DONE (notebook 01: analysis table, five charts)
 - Phase 3: Cohort retention, RFM, delivery impact with hypothesis tests - DONE (notebook 02, Steps 16-18). SQL window functions (Step 19) - DONE (sql/06, 3 queries).
 - Phase 4 (LEAN): DONE. Notebook 03: logistic regression, random forest, permutation importance, limitations, category chi-square test, answer to the business question. Skipped XGBoost, K-Means, SHAP.
-- Phase 5 (LEAN): 2-page Power BI dashboard (Overview + Retention, Operations), about 5 DAX measures, slicers. SKIP drill-through. Power BI is kept because it appears in most analyst job posts.
+- Phase 5 (LEAN): DONE. 2-page Power BI dashboard (1 The problem, 2 The drivers), DAX measures, no relationships and no slicers (on purpose). Skipped drill-through.
 - Phase 6 (LEAN): README case study, 1-page business summary, 2-minute video, resume and LinkedIn update.
 
 ## Current status
-- Last updated: 17 Nov 2026. Phases 0-4 are done. Current phase: about to start Phase 5 (Power BI, lean: 2 pages). Remaining after that: Phase 6 packaging.
-- Done since the last context update: sql/06_window_functions.sql (Queries 1-3, all checked against earlier numbers); notebook 03 (modelling table, logistic regression, random forest, model comparison, permutation importance, limitations cell, category chi-square, "Answer to the business question" block).
-- Confirmed pushed (git status showed main in sync with origin/main at the start of 17 Nov): everything up to the window-function and baseline-model work. NOT confirmed pushed: permutation importance, limitations, category test, answer block, and these updated README / context / Word notes. Check git status -sb and git log --oneline -8.
-- Decision pending: dashboard reads CSV files (recommended, no database needed) rather than MySQL.
+- Last updated: 2 Dec 2026. Phases 0-5 are done. Current phase: Phase 6 packaging (lean).
+- Done since the last update: exported rfm_segments.csv, cohort_retention.csv (long format, 210 rows) and category_repeat.csv (21 rows) from notebooks 02 and 03; loaded four CSVs into Power BI; DAX measures; page 1 (committed 17 Nov, dff8144) and page 2 (committed and pushed 2 Dec); screenshots in images/.
+- Confirmed pushed: git status showed main in sync with origin/main after the page 2 commit (2 Dec). NOT yet committed: README and this file (updated 2 Dec). The Word notes live outside the repo.
+- Remaining: README final pass (read it once), 1-page business summary PDF in reports/, requirements.txt, 2-minute video (Loom), resume bullets, LinkedIn post. Then start the second, more interesting project.
 
 ## Notebook 01 (notebooks/01_cleaning_eda.ipynb)
 - Loads orders, customers, order_items, order_payments, order_reviews, products, sellers, product_category_translation via SQLAlchemy and .env; every row count matches MySQL.
@@ -105,6 +105,16 @@ Root files: README.md, PROJECT_CONTEXT.md, .env (git-ignored), .env.example, .gi
 - Query 2 LAG: 3,217 repeat orders from 2,888 people; average gap 78.9 days (DATEDIFF, calendar dates); same date 930, 1-30 days 696, over 30 days 1,591 (sum 3,217). Same-date orders may be split baskets (not checked).
 - Query 3 running total of delivered revenue (price + freight) by month: ends at 15,419,773.75 in 2018-08 (no delivered orders in 2018-09/10); 2017-11 peak 1,153,364.20 (7,289 orders).
 
+## Power BI dashboard (dashboard/olist_dashboard.pbix, 16,790,625 bytes)
+- Data: four CSVs from data/processed/ loaded with Get data > Text/CSV: orders_enriched (99,441 rows), rfm_segments (94,990), cohort_retention (210; cohort_month set to Text, months_since_first whole number), category_repeat (21). NO relationships between tables (on purpose), NO slicers (a slicer would filter some charts and not others). The file stores a fixed path to data/processed.
+- Calculated column Order Month = FORMAT(order_purchase_timestamp, "YYYY-MM"). Calculated column Delivery Status (Late / On time / blank for non-delivered or no delivery date).
+- Measures: Total Customers (distinct customer_unique_id with order_number not blank: 94,990); Repeat Customers (person_total_orders > 1: 2,888); Repeat Rate (3.04%); Delivered Revenue (order_status = delivered: 15,419,773.75); On-Time Delivery % (numerator and denominator both NOT ISBLANK(is_late); about 91.9%); Delivered Orders (with date) (96,470); Late Delivery % (is_late = 1; about 8.1%); Avg Review Score; People % and Spend % (RFM, share of total using ALL(rfm_segments)).
+- Page 1 "1 The problem": title "Why don't customers come back? 97% of customers buy only once"; five cards (display units None); line chart of Delivered Revenue by Order Month, sorted by month (title: revenue grew through 2017 and was flat in 2018).
+- Page 2 "2 The drivers": (a) late delivery % by customer_state, filtered to states with 500+ delivered orders (17 states: MA 19.67, CE 15.32, BA 14.04, RJ 13.47, PA 12.37, ES 12.23, MS 11.55, PB 11.03, PE 10.80, SC 9.76, GO 8.18, RS 7.15, DF 7.07, MT 6.77, SP 5.89, MG 5.61, PR 5.00); (b) average review score by Delivery Status: on time 4.29, late 2.57; (c) repeat_rate_pct by category (21 bars incl. "(no category)"); (d) People % and Spend % by RFM segment (At risk 14.89% / 26.52%).
+- Not built: a cohort retention chart (the table is loaded but unused), slicers, drill-through, relationships.
+- Fixes made along the way: cards were bar charts; line chart was sorted by revenue; cohort_month became a date; blank = 0 in DAX (needed NOT ISBLANK in the numerator); category label decimals set to 2; pasted formulas must replace the default "Measure =" text.
+- Commit the .pbix sparingly (each commit stores another ~16 MB copy); it has been committed twice.
+
 ## Key decisions (with reasons)
 - MySQL chosen because MySQL Workbench was already installed. Requires 8.0+ for CTEs and window functions.
 - Credentials in .env so the public repo never exposes passwords.
@@ -124,6 +134,7 @@ Root files: README.md, PROJECT_CONTEXT.md, .env (git-ignored), .env.example, .gi
 - RFM Frequency uses fixed bands (1, 2, 3+) because 96.96% of people have one order; Recency and Monetary use quintiles. Segment rules are my own choice and are stated in the notebook.
 - Mann-Whitney (not a t-test) for review scores: whole numbers 1-5, heavily piled at 5 and skewed. Effect size reported as the probability that a random on-time order scores higher than a random late one (ties as half).
 - Repeat-rate gaps tested with chi-square; the robustness check uses first orders with 6+ months to return because late-in-period customers had less time to come back.
+- Dashboard reads CSV files (not MySQL) so it opens without the database; no relationships and no slicers by design; the .pbix is committed sparingly.
 - Lean plan (16 Nov 2026): skip XGBoost, K-Means, SHAP, drill-through and a third dashboard page; keep 3 window-function queries, logistic regression + random forest, a 2-page Power BI dashboard, README, 1-page summary, 2-minute video. Reason: the user lost interest and must be able to explain the project.
 
 ## Key findings so far (all computed from the data)
@@ -191,6 +202,7 @@ STORY SO FAR: about 97% buy once, at every cohort age, with no second wave. Late
 Recommendations (hypotheses to test): (1) win-back experiment on At risk with a control group; (2) logistics work in MA, CE, BA, RJ to protect review scores; (3) first-purchase offers and cross-selling starting from higher-repeat categories (fashion_bags_accessories, furniture_decor, bed_bath_table); (4) do not expect on-time delivery alone to fix retention.
 
 ## Open issues
+- Dashboard: cohort_retention loaded but not charted; state chart uses all delivered orders (500+) while notebook 02 uses first-order customers (values differ slightly); fixed CSV path in the .pbix.
 - State gaps and cohort differences are NOT significance-tested (category and delivery are). Repeat rate by lateness band not done. Models: one 80/20 split, no cross-validation or confidence intervals, only 444 repeat buyers in test, not tuned.
 - Category test: 84,144 customers (21 rows of Query 19), counts rebuilt from rates; category not adjusted for price or buyer type. Same-date repeat orders (930) may be split baskets, not checked.
 - Small count differences vs SQL, causes not checked: 85,698 / 7,595 vs 85,697 / 7,594; 92,678 vs 92,683; notebook 01 shows 95,832 reviewed delivered orders vs 95,824 elsewhere; state table set differs from SQL Query 18.
@@ -201,10 +213,9 @@ Recommendations (hypotheses to test): (1) win-back experiment on At risk with a 
 - Query 20 (late sellers) deferred to the dashboard Operations page. Pivot tables not practised (can be done on orders_enriched).
 
 ## Next task
-1. Run git status -sb and git log --oneline -8; commit and push anything left (notebook 03 cells, README, this file). Re-run notebooks with Run All after a restart.
-2. Phase 5 (lean): scripts/export_for_powerbi.py saving 3 CSVs to data/processed/ (orders_enriched.csv already exists; add the RFM table with segments and the cohort retention matrix). Then a 2-page Power BI dashboard built around the answer to the business question: page 1 the problem (customers, repeat rate, revenue, cohort view); page 2 the drivers (late share by state, review score by delivery, repeat rate by category, RFM segments). About 5 DAX measures, slicers. Save .pbix in dashboard/, screenshots in images/.
-3. Phase 6 (lean): README final pass (dashboard screenshots, revise summary), 1-page business summary PDF in reports/, 2-minute video, requirements.txt, resume bullets, LinkedIn post.
-4. Update README, this file and the Word notes at the end of each phase. Then start the second, more interesting project.
+1. Commit and push README.md and PROJECT_CONTEXT.md (git status -sb first).
+2. Phase 6 (lean): read the README once end to end (summary, numbers, screenshots show); write a 1-page business summary (problem, 5 findings, recommendations, limits; save as PDF in reports/); add requirements.txt; record the 2-minute video (problem, 2-3 insights, dashboard tour, recommendation; never show .env); resume bullets and a LinkedIn post using real numbers only.
+3. Update the Word notes at the end of the project; then start the second project.
 
 ## Reminders
 - Commit after each working step with a clear message; push at the end of a step group.

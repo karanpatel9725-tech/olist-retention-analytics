@@ -1,17 +1,18 @@
 # Olist Customer Retention & Delivery Performance Analytics
 
-<!-- CHANGE: This summary is a draft. Revise it once the model and dashboard are finished. -->
+<!-- CHANGE: This summary is a draft. Read it once more before sharing the repo. -->
 About 97% of Olist customers buy only once. I used SQL, Python and Excel to test why they don't return.
 Late delivery cuts review scores sharply (4.29 vs 2.57 stars) but only slightly lowers repeat buying
 (3.07% vs 2.53%), review score does not separate repeat buyers, and the first-purchase category matters most
 but with a small effect. Two prediction models reach a ROC-AUC of only about 0.53, so first-order data barely
 predicts who returns. Repeat buyers are only 3.04% of customers, and one cooling segment ("At risk") holds
-26.52% of spend, which makes it the best group for a win-back test.
+26.52% of spend, which makes it the best group for a win-back test. A two-page Power BI dashboard shows the
+problem and the drivers.
 
-> **Status:** Phases 0 to 4 complete: database built and profiled, 19 business queries, an Excel summary,
+> **Status:** Phases 0 to 5 complete: database built and profiled, 19 business queries, an Excel summary,
 > a cleaning and EDA notebook, a retention notebook (cohorts, RFM segments, significance tests), SQL window
-> functions, and a modelling notebook (two models, category test, answer to the business question).
-> The Power BI dashboard and the one-page business summary are next.
+> functions, a modelling notebook (two models, category test, answer to the business question) and a
+> two-page Power BI dashboard. The one-page business summary and the video walkthrough are next.
 
 ## Business Problem
 Olist is a Brazilian e-commerce marketplace where almost all customers buy only once
@@ -121,11 +122,24 @@ differences are not tested. Everything here is an association from one dataset, 
   person's consecutive orders (930 on the same date, 696 within 1 to 30 days, 1,591 after more than 30 days; same-date
   orders may be split baskets, not checked); a running total of monthly revenue reaches 15,419,773.75 by 2018-08.
 
-_The dashboard will be added in the next phase._
+_Dashboard: see the Dashboard Preview section._
 
 ## Dashboard Preview
-<!-- CHANGE: Add screenshots after Phase 5, e.g. ![Overview](images/dashboard_overview.png) -->
-_Coming soon._
+Two Power BI pages (`dashboard/olist_dashboard.pbix`), built on four flat files in `data/processed/`.
+
+**Page 1, the problem:** five KPI cards (94,990 customers, 2,888 repeat customers, 3.04% repeat rate,
+15,419,773.75 delivered revenue, about 91.9% delivered on time) and monthly delivered revenue.
+
+![Dashboard page 1](images/dashboard_page1.png)
+
+**Page 2, the drivers:** late delivery % by state (states with 500+ delivered orders), average review score on time
+vs late (4.29 vs 2.57), repeat rate by first-item category, and share of people vs share of spend by RFM segment.
+
+![Dashboard page 2](images/dashboard_page2.png)
+
+The dashboard has five main DAX measures (customers, repeat customers, repeat rate, delivered revenue, on-time %) plus
+measures for late %, average review score and the RFM shares. The four tables have no relationships and there are no
+slicers on purpose: a slicer would filter some charts and not others, which would mislead a viewer.
 
 ## Tools & Technologies
 <!-- CHANGE: Keep this list accurate. Add or remove anything you actually use. -->
@@ -176,7 +190,10 @@ _Coming soon._
 8. Run `sql/06_window_functions.sql` (three window-function queries; keep `USE olist;` at the top).
 9. Run `notebooks/03_modeling.ipynb` (reads `orders_enriched.csv`; the category test uses the output of Query 19 in
    `sql/05_business_questions.sql`, pasted into the notebook).
-10. Further files will be added in numbered order.
+10. The last cells of notebooks 02 and 03 save the extra Power BI files (`rfm_segments.csv`, `cohort_retention.csv`,
+    `category_repeat.csv`) to `data/processed/`.
+11. Open `dashboard/olist_dashboard.pbix` in Power BI Desktop. It reads the four CSVs from `data/processed/`; if the
+    folder is different on your machine, change the path under Transform data > Data source settings.
 
 Note: `load_data.py` is meant for the first load, before the foreign keys exist.
 
@@ -189,9 +206,9 @@ olist-retention-analytics/
 ├── sql/                # commented SQL queries only (numbered 01_, 02_, ...)
 ├── scripts/            # runnable Python scripts (connection test, data loading, Excel export)
 ├── notebooks/          # 01 cleaning and EDA, 02 retention, RFM and tests, 03 modelling
-├── dashboard/          # Power BI file
+├── dashboard/          # Power BI dashboard (olist_dashboard.pbix)
 ├── reports/            # Excel summary workbook (business summary to come)
-├── images/             # screenshots and diagrams (ER diagram)
+├── images/             # ER diagram and dashboard screenshots
 ├── PROJECT_CONTEXT.md  # running project notes
 ├── .env.example        # database settings template (copy to .env)
 └── README.md
@@ -212,7 +229,9 @@ window functions) on revenue, delivery, reviews and repeat purchasing; results s
    and `notebooks/03_modeling.ipynb`: a logistic regression and a random forest in scikit-learn pipelines on first
    orders with 6+ months to return, permutation importance, a chi-square test of repeat rate by first-item category,
    and a written answer to the business question
-5. **Power BI dashboard:** _to be completed_
+5. **Power BI dashboard:** `dashboard/olist_dashboard.pbix`: two pages (the problem, the drivers) built on four flat
+   files, with DAX measures for customers, repeat rate, revenue, on-time and late delivery, review score and RFM shares;
+   every figure was checked against SQL or the notebooks
 
 ## Answer to the business question
 **Why don't customers come back?** The data shows who returns and what matters a little, but not why.
@@ -255,6 +274,9 @@ evidence for either.
   with repeat-buyer counts rebuilt from the printed rates.
 - Category analysis uses the first item of a customer's first order only.
 - A few counts differ by 1 to 5 people between SQL and Python (for example 85,698 vs 85,697 first-order customers); causes not checked.
+- Dashboard: the tables have no relationships and there are no slicers, so the charts cannot be filtered together. The
+  cohort retention table is loaded but not shown as a chart. The state chart uses all delivered orders (states with 500+),
+  while the notebook uses first-order customers, so the values differ slightly. The file reads CSVs from a fixed folder.
 - No marketing or price data.
 
 ## About Me
